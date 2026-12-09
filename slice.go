@@ -9,6 +9,21 @@ func Map[T, R any](s []T, f func(T) R) []R {
 	return result
 }
 
+// TryMap transforms every item of s with f and returns the results in order.
+// It stops at the first error and returns it unchanged with a nil slice, so f
+// should add any context the caller needs, such as which item failed.
+func TryMap[T, R any](s []T, f func(T) (R, error)) ([]R, error) {
+	result := make([]R, len(s))
+	for i, v := range s {
+		r, err := f(v)
+		if err != nil {
+			return nil, err
+		}
+		result[i] = r
+	}
+	return result, nil
+}
+
 // Filter returns the items of s for which keep reports true, in order.
 func Filter[S ~[]T, T any](s S, keep func(T) bool) S {
 	result := make(S, 0, len(s))

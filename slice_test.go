@@ -57,3 +57,23 @@ func TestHelpersDoNotModifyInput(t *testing.T) {
 		t.Fatalf("input modified: %v", in)
 	}
 }
+
+func TestTryMap(t *testing.T) {
+	got, err := TryMap([]string{"1", "2", "3"}, strconv.Atoi)
+	if err != nil || !slices.Equal(got, []int{1, 2, 3}) {
+		t.Errorf("TryMap = %v, %v", got, err)
+	}
+
+	calls := 0
+	got, err = TryMap([]string{"1", "x", "3"}, func(s string) (int, error) {
+		calls++
+		return strconv.Atoi(s)
+	})
+	if err == nil || got != nil || calls != 2 {
+		t.Errorf("TryMap with error = %v, %v after %d calls; want nil, error after 2", got, err, calls)
+	}
+
+	if got, err := TryMap([]string(nil), strconv.Atoi); err != nil || got == nil || len(got) != 0 {
+		t.Errorf("TryMap(nil) = %#v, %v; want empty slice", got, err)
+	}
+}
