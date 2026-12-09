@@ -100,13 +100,13 @@ alice has 2 orders
 ### Filter and transform in one pass
 
 ```go
-emails := coll.From(users).
-	Filter(func(u User) bool { return u.Active }).
-	Map(func(u User) string { return u.Email }).
+emails := coll.From(customers).
+	Filter(func(c Customer) bool { return c.Active }).
+	Map(func(c Customer) string { return c.Email }).
 	Collect()
 ```
 
-For a single step on a whole slice, the eager functions read more simply: `coll.Filter(users, isActive)` or `coll.Map(users, userEmail)`.
+For a single step on a whole slice, the eager functions read more simply: `coll.Filter(customers, isActive)` or `coll.Map(customers, customerEmail)`.
 
 ### Stop as soon as you have enough
 
@@ -114,54 +114,54 @@ For a single step on a whole slice, the eager functions read more simply: `coll.
 
 ```go
 firstTen := coll.From(orders).Filter(isLarge).Take(10).Collect()
-admin, found := coll.From(users).Find(func(u User) bool { return u.Admin })
+order, found := coll.From(orders).Find(func(o Order) bool { return o.ID == 42 })
 ```
 
 ### Start from any iterator
 
 ```go
-words := coll.FromSeq(strings.FieldsSeq(text)).UniqBy(strings.ToLower).Collect()
+skus := coll.FromSeq(strings.FieldsSeq(skuList)).UniqBy(strings.ToUpper).Collect()
 
-for name := range coll.FromSeq(maps.Keys(scores)).Filter(isVIP) {
-	fmt.Println(name)
+for sku := range coll.FromSeq(maps.Keys(stock)).Filter(func(sku string) bool { return stock[sku] > 0 }) {
+	fmt.Println(sku)
 }
 ```
 
-`FlatMap` expands each value into an iterator, so `coll.From(lines).FlatMap(strings.FieldsSeq)` yields every word of every line.
+`FlatMap` expands each value into an iterator, so `coll.From(shipments).FlatMap(strings.FieldsSeq)` yields each SKU from shipments containing space-separated SKU lists.
 
 ### Use the position of each value
 
 Callbacks receive only the element. When the position matters, iterate with `Indexed`:
 
 ```go
-for i, step := range coll.From(steps).Indexed() {
-	fmt.Printf("%d. %s\n", i+1, step)
+for i, sku := range coll.From(shipmentSKUs).Indexed() {
+	fmt.Printf("%d. %s\n", i+1, sku)
 }
 ```
 
 ### Group, index and count
 
 ```go
-byTeam := coll.GroupBy(users, func(u User) string { return u.Team }) // map[string][]User
-byID := coll.KeyBy(users, func(u User) int { return u.ID })          // map[int]User
-votes := coll.Counts(ballots)                                        // map[string]int
-active, inactive := coll.Partition(users, func(u User) bool { return u.Active })
+byCustomer := coll.GroupBy(orders, func(o Order) string { return o.Customer }) // map[string][]Order
+byID := coll.KeyBy(orders, func(o Order) int { return o.ID })                  // map[int]Order
+quantities := coll.Counts(orderedSKUs)                                         // map[string]int
+paid, pending := coll.Partition(orders, func(o Order) bool { return o.Paid })
 ```
 
 ### Treat slices as sets
 
 ```go
-retained := coll.Intersect(lastWeek, thisWeek) // in both, without duplicates
-churned := coll.Difference(lastWeek, thisWeek) // in lastWeek only
-everyone := coll.Union(lastWeek, thisWeek)     // all, in order of first appearance
+inBoth := coll.Intersect(eastSKUs, westSKUs)      // stocked at both warehouses
+eastOnly := coll.Difference(eastSKUs, westSKUs)   // stocked only at the east warehouse
+allSKUs := coll.Union(eastSKUs, westSKUs)         // all SKUs in order of first appearance
 ```
 
 ### Transform maps
 
 ```go
 prices := coll.MapValues(cents, func(c int) string { return fmt.Sprintf("$%d.%02d", c/100, c%100) })
-upper := coll.MapKeys(scores, strings.ToUpper)
-merged := coll.Merge(defaults, overrides) // later maps win; inputs are not modified
+bySKU := coll.MapKeys(stock, strings.ToUpper)
+pricesBySKU := coll.Merge(basePrices, salePrices) // sale prices override base prices
 ```
 
 ## How it works
@@ -192,11 +192,11 @@ Finding the IDs of the first 100 matching orders among 10,000 (`BenchmarkFirstPa
 | Start a pipeline | `From`, `Of`, `FromSeq` |
 | Transform lazily | `Filter`, `Map`, `FilterMap`, `FlatMap`, `Take`, `Skip`, `UniqBy`, `Chunk`, `Indexed` |
 | Finish a pipeline | `Collect`, `Fold`, `Count`, `First`, `Find`, `Any`, `Every`, `GroupBy`, `KeyBy`, `Iter` |
-| Slices | `Map`, `Filter`, `Partition`, `GroupBy`, `KeyBy`, `ToMap`, `Uniq`, `UniqBy`, `Counts` |
+| Slices | `Map`, `TryMap`, `Filter`, `Partition`, `GroupBy`, `KeyBy`, `ToMap`, `Uniq`, `UniqBy`, `Counts` |
 | Sets | `Intersect`, `Difference`, `Union` |
 | Maps | `MapKeys`, `MapValues`, `Invert`, `Merge` |
 
-The full reference with runnable examples is on [pkg.go.dev](https://pkg.go.dev/github.com/luminyra/coll). Complete programs live in [`examples/`](examples): [`slices`](examples/slices/main.go) and [`maps-sets`](examples/maps-sets/main.go).
+The full reference with runnable examples is on [pkg.go.dev](https://pkg.go.dev/github.com/luminyra/coll). Run the order and inventory [examples](example_test.go) with `make examples`.
 
 ## Versioning
 
