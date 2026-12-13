@@ -77,3 +77,21 @@ func TestTryMap(t *testing.T) {
 		t.Errorf("TryMap(nil) = %#v, %v; want empty slice", got, err)
 	}
 }
+
+func TestEmptyResults(t *testing.T) {
+	// Documented: Filter and UniqBy return a non-nil empty slice, Partition
+	// returns nil for an empty side.
+	for name, got := range map[string][]int{
+		"Filter(nil)":       Filter([]int(nil), isEven),
+		"Filter(no match)":  Filter(make([]int, 10), func(int) bool { return false }),
+		"UniqBy(nil)":       UniqBy([]int(nil), func(n int) int { return n }),
+		"Uniq(empty slice)": Uniq([]int{}),
+	} {
+		if got == nil || len(got) != 0 {
+			t.Errorf("%s = %#v, want a non-nil empty slice", name, got)
+		}
+	}
+	if matched, rest := Partition([]int{1}, isEven); matched != nil || rest == nil {
+		t.Errorf("Partition = %#v, %#v", matched, rest)
+	}
+}

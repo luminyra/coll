@@ -24,7 +24,12 @@ func TryMap[T, R any](s []T, f func(T) (R, error)) ([]R, error) {
 	return result, nil
 }
 
-// Filter returns the items of s for which keep reports true, in order.
+// Filter returns the items of s for which keep reports true, in order. The
+// result is never nil, even when no item is kept, so it encodes to JSON as
+// [] rather than null. It does not share memory with s, but its capacity is
+// len(s), preallocated so that filtering appends without regrowing: to keep
+// a short result of a large input for long, store [slices.Clone] of it so
+// the large backing array can be freed.
 func Filter[S ~[]T, T any](s S, keep func(T) bool) S {
 	result := make(S, 0, len(s))
 	for _, v := range s {
@@ -36,7 +41,8 @@ func Filter[S ~[]T, T any](s S, keep func(T) bool) S {
 }
 
 // Partition splits s into the items for which match reports true and the
-// rest. Both results keep the input order.
+// rest. Both results keep the input order. Unlike [Filter], a result with no
+// items is nil, which encodes to JSON as null.
 func Partition[S ~[]T, T any](s S, match func(T) bool) (matched, rest S) {
 	for _, v := range s {
 		if match(v) {
@@ -87,7 +93,8 @@ func Uniq[S ~[]T, T comparable](s S) S {
 }
 
 // UniqBy removes items whose key, computed by key, has already been seen,
-// keeping the first occurrence.
+// keeping the first occurrence. Like [Filter], it returns a non-nil slice
+// that does not share memory with s and has capacity len(s).
 func UniqBy[S ~[]T, T any, K comparable](s S, key func(T) K) S {
 	seen := make(map[K]struct{}, len(s))
 	result := make(S, 0, len(s))
