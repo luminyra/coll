@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-14
+
+Released as `v0.1.2`.
+
 ### Changed
 
 - The documentation of `Filter`, `UniqBy` and `Partition` states which results are nil when empty (`Partition`) and which are not (`Filter`, `UniqBy`), and that `Filter` and `UniqBy` preallocate the input's length. Behavior is unchanged.
