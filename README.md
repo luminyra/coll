@@ -1,4 +1,4 @@
-<img align="right" src="https://images.luminyra.dev/luminyra/github/coll/logo.webp" alt="An ochre ticket press pulling ID stubs from an order ticket." width="96" height="96">
+<img align="right" src="https://images.luminyra.dev/luminyra/github/coll/logo-v5.webp" alt="Amber beads threaded on a coral cord." width="96" height="96">
 
 # coll
 
